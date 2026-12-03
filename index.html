@@ -20,6 +20,7 @@
       <option value="chocomint.css">チョコミント</option>
       <option value="yuuyake.css">夕焼け</option>
     </select>
+    <button onclick="fbSignIn()">ログイン</button>
     <button class="btn" id="saveBtn">💾 保存</button>
   </div>
 </header>
@@ -99,6 +100,15 @@
 </div>
 
 <script>
+// クラウド自動保存のフック
+const _origSetItem = localStorage.setItem.bind(localStorage);
+localStorage.setItem = function(key, val) {
+  _origSetItem(key, val);
+  if (key === 'studyShelfData' && window.currentUser && window.fbSaveData) {
+    window.fbSaveData(window.currentUser.uid, JSON.parse(val));
+  }
+};
+
 const $ = id => document.getElementById(id);
 $('st').textContent = '稼働中';
 $('st').style.background = '#10b981';
@@ -304,6 +314,43 @@ function save() { try { localStorage.setItem('studyNoteV2', JSON.stringify(d)); 
 render();
 renderCal();
 
+</script>
+<!-- ここからFirebase連携用コード -->
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://gstatic.com";
+  import { getFirestore, doc, setDoc, getDoc } from "https://gstatic.com";
+
+  // あなたのfirebaseConfig
+  const firebaseConfig = {
+    apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
+    authDomain: "://firebaseapp.com",
+    projectId: "studyshelf-ecf5b",
+    storageBucket: "studyshelf-ecf5b.firebasestorage.app",
+    messagingSenderId: "372222077593",
+    appId: "1:372222077593:web:5499791d09f07ffadba608",
+    measurementId: "G-2PL8T2569M"
+  };
+
+  // Firebaseの初期化
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+
+  // 他のスクリプトから使えるようにwindowに登録
+  window.fbAuth = auth;
+  window.fbDb = db;
+  window.fbProvider = provider;
+  window.fbSignIn = () => signInWithPopup(auth, provider);
+  window.fbSignOut = () => signOut(auth);
+  window.fbSaveData = async (uid, data) => {
+    await setDoc(doc(db, "users", uid), { studyShelfData: JSON.stringify(data), updatedAt: new Date() });
+  };
+  window.fbLoadData = async (uid) => {
+    const snap = await getDoc(doc(db, "users", uid));
+    return snap.exists() ? JSON.parse(snap.data().studyShelfData) : null;
+  };
 </script>
 </body>
 </html>
