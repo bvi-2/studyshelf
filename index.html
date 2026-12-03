@@ -20,7 +20,9 @@
       <option value="chocomint.css">チョコミント</option>
       <option value="yuuyake.css">夕焼け</option>
     </select>
-    <button onclick="fbSignIn()">ログイン</button>
+<button id="auth-btn" class="btn" onclick="toggleAuth()">🔑 ログイン</button>
+
+
     <button class="btn" id="saveBtn">💾 保存</button>
   </div>
 </header>
@@ -104,10 +106,12 @@
 const _origSetItem = localStorage.setItem.bind(localStorage);
 localStorage.setItem = function(key, val) {
   _origSetItem(key, val);
-  if (key === 'studyShelfData' && window.currentUser && window.fbSaveData) {
+  if (key === 'studyNoteV2' && window.currentUser && window.fbSaveData) {
     window.fbSaveData(window.currentUser.uid, JSON.parse(val));
   }
 };
+
+
 
 const $ = id => document.getElementById(id);
 $('st').textContent = '稼働中';
@@ -315,13 +319,11 @@ render();
 renderCal();
 
 </script>
-<!-- ここからFirebase連携用コード -->
 <script type="module">
   import { initializeApp } from "https://gstatic.com";
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://gstatic.com";
   import { getFirestore, doc, setDoc, getDoc } from "https://gstatic.com";
 
-  // あなたのfirebaseConfig
   const firebaseConfig = {
     apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
     authDomain: "://firebaseapp.com",
@@ -332,25 +334,45 @@ renderCal();
     measurementId: "G-2PL8T2569M"
   };
 
-  // Firebaseの初期化
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const db = getFirestore(app);
   const provider = new GoogleAuthProvider();
 
-  // 他のスクリプトから使えるようにwindowに登録
-  window.fbAuth = auth;
-  window.fbDb = db;
-  window.fbProvider = provider;
-  window.fbSignIn = () => signInWithPopup(auth, provider);
-  window.fbSignOut = () => signOut(auth);
   window.fbSaveData = async (uid, data) => {
-    await setDoc(doc(db, "users", uid), { studyShelfData: JSON.stringify(data), updatedAt: new Date() });
+    await setDoc(doc(db, "users", uid), { studyNoteV2: JSON.stringify(data), updatedAt: new Date() });
   };
-  window.fbLoadData = async (uid) => {
-    const snap = await getDoc(doc(db, "users", uid));
-    return snap.exists() ? JSON.parse(snap.data().studyShelfData) : null;
+
+  window.toggleAuth = () => {
+    if (window.currentUser) {
+      if (confirm("ログアウトしますか？")) signOut(auth);
+    } else {
+      signInWithPopup(auth, provider).catch(e => alert("ログインエラー: " + e.message));
+    }
   };
+
+  onAuthStateChanged(auth, async (user) => {
+    window.currentUser = user;
+    const btn = document.getElementById("auth-btn");
+    if (user) {
+      if (btn) btn.textContent = "👤 ログアウト";
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (snap.exists() && snap.data().studyNoteV2) {
+        const cloudData = snap.data().studyNoteV2;
+        if (_origSetItem && localStorage.getItem("studyNoteV2") !== cloudData) {
+          _origSetItem("studyNoteV2", cloudData);
+          location.reload();
+        }
+      } else {
+        const local = localStorage.getItem("studyNoteV2");
+        if (local) await window.fbSaveData(user.uid, JSON.parse(local));
+      }
+    } else {
+      if (btn) btn.textContent = "🔑 ログイン";
+    }
+  });
 </script>
+
+
 </body>
 </html>
