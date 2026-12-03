@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>StudyShelf</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="theme-star.css" id="themeLink">
+</head>
+<body>
+<header>
+  <div>📚 StudyShelf <span id="st" class="badge">稼働中</span></div>
+  <div style="display:flex;gap:6px;align-items:center;">
+    <select id="themeSel" class="btn">
+      <option value="theme-star.css">黒×紫</option>
+      <option value="theme-kawaii.css">pink</option>
+      <option value="maccha.css">抹茶</option>
+      <option value="sky.css">空</option>
+      <option value="chocomint.css">チョコミント</option>
+      <option value="yuuyake.css">夕焼け</option>
+    </select>
+    <button class="btn" id="saveBtn">💾 保存</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="side mob-on">
+    <div class="sec"><span>本棚（ジャンル）</span><button class="btn" id="addS">＋追加</button></div>
+    <div id="sList"></div>
+    <div class="sec"><span>本（カテゴリー）</span><button class="btn" id="addB">＋追加</button></div>
+    <div id="bList"></div>
+    <div class="sec"><span>ノート一覧</span><button class="btn" id="addP">＋追加</button></div>
+    <div id="pList"></div>
+  </div>
+  <div class="editor">
+    <input type="text" id="tIn" placeholder="ノートタイトル">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;background:#110e1b;border-bottom:1px solid #2e244d;">
+      <button class="btn" id="insPy">🐍 Python枠</button>
+      <button class="btn" id="insJv">☕ Java枠</button>
+      <button class="btn" id="insBox">★ ポイント枠</button>
+      <button class="btn" id="insMk">🖍️ マーカー</button>
+      <button class="btn" id="insStar">✦ 星リスト</button>
+    </div>
+    <textarea id="hIn" placeholder="HTML本文（上のボタンを押すと装飾枠が入ります）"></textarea>
+  </div>
+  <div class="preview" id="prev"></div>
+  2. 
+  <!-- 右端：カレンダー＆予定欄 -->
+  <div class="cal-pane">
+    <div class="cal-head">
+      <button class="btn" id="prevM">◀</button>
+      <span id="calTitle">2026年12月</span>
+      <button class="btn" id="nextM">▶</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="sec"><span id="selDateLbl">選択日の予定</span></div>
+    <div class="sform">
+      <input type="text" id="schTxt" placeholder="予定・試験名を入力">
+      <button class="btn" id="schAdd">追加</button>
+    </div>
+    <div class="slist" id="schList"></div>
+  </div>
+</div>
+</nav>
+</div>
+
+<nav class="mnav">
+  <button onclick="tab('.side')">本棚</button>
+  <button onclick="tab('.editor')">ペン</button>
+  <button onclick="tab('.preview')"> ノート</button>
+  <button onclick="tab('.cal-pane')">予定</button>
+</nav>
+
+<!-- 本棚・本追加モーダル -->
+<div class="modal" id="modal">
+  <div class="mbox">
+    <h4 id="mTitle">追加</h4>
+    <input type="text" id="mIn" placeholder="名前を入力">
+    <div style="text-align:right">
+      <button class="btn" style="background:#94a3b8" id="mNo">中止</button>
+      <button class="btn" id="mOk">作成</button>
+    </div>
+  </div>
+</div>
+
+<!-- スケジュールモーダル -->
+<div class="modal" id="schModal">
+  <div class="sbox">
+    <h4>📅 学習スケジュール・試験日</h4>
+    <div class="sform">
+      <input type="date" id="schDate">
+      <input type="text" id="schTxt" placeholder="例：Python第3章、基本情報試験" style="flex:1;min-width:140px;">
+      <button class="btn" id="schAdd">追加</button>
+    </div>
+    <div class="slist" id="schList"></div>
+    <div style="text-align:right"><button class="btn" style="background:#64748b" id="schClose">閉じる</button></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+$('st').textContent = '稼働中';
+$('st').style.background = '#10b981';
+
+let d = {
+  shelves: [{ id: 's1', name: 'プログラミング' }],
+  books: [{ id: 'b1', shelfId: 's1', name: 'HTML/CSS基礎' }],
+  pages: [{ id: 'p1', bookId: 'b1', title: 'サンプルノート', html: '<h2>見出し</h2><p class="box">装飾テスト</p>' }],
+  schedules: []
+};
+try {
+  const s = localStorage.getItem('studyNoteV2');
+  if (s) d = JSON.parse(s);
+} catch (e) {}
+if (!d.schedules) d.schedules = [];
+
+let cS = d.shelves[0]?.id || null;
+let cB = d.books.find(b => b.shelfId === cS)?.id || null;
+let cP = d.pages.find(p => p.bookId === cB)?.id || null;
+let md = '';
+
+function render() {
+  const sl = $('sList'); sl.innerHTML = '';
+  d.shelves.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'item' + (s.id === cS ? ' active' : '');
+    el.innerHTML = '<span>📁 ' + s.name + '</span><button class="del">✕</button>';
+    el.querySelector('.del').onclick = e => {
+      e.stopPropagation();
+      d.shelves = d.shelves.filter(x => x.id !== s.id);
+      const bi = d.books.filter(b => b.shelfId === s.id).map(b => b.id);
+      d.books = d.books.filter(b => b.shelfId !== s.id);
+      d.pages = d.pages.filter(p => !bi.includes(p.bookId));
+      if (cS === s.id) {
+        cS = d.shelves[0]?.id || null;
+        cB = d.books.find(b => b.shelfId === cS)?.id || null;
+        cP = d.pages.find(p => p.bookId === cB)?.id || null;
+      }
+      save(); render();
+    };
+    el.onclick = () => {
+      cS = s.id;
+      cB = d.books.find(b => b.shelfId === cS)?.id || null;
+      cP = d.pages.find(p => p.bookId === cB)?.id || null;
+      render();
+    };
+    sl.appendChild(el);
+  });
+
+  const bl = $('bList'); bl.innerHTML = '';
+  d.books.filter(b => b.shelfId === cS).forEach(b => {
+    const el = document.createElement('div');
+    el.className = 'item' + (b.id === cB ? ' active' : '');
+    el.innerHTML = '<span>📖 ' + b.name + '</span><button class="del">✕</button>';
+    el.querySelector('.del').onclick = e => {
+      e.stopPropagation();
+      d.books = d.books.filter(x => x.id !== b.id);
+      d.pages = d.pages.filter(p => p.bookId !== b.id);
+      if (cB === b.id) {
+        cB = d.books.find(b => b.shelfId === cS)?.id || null;
+        cP = d.pages.find(p => p.bookId === cB)?.id || null;
+      }
+      save(); render();
+    };
+    el.onclick = () => {
+      cB = b.id;
+      cP = d.pages.find(p => p.bookId === cB)?.id || null;
+      render();
+    };
+    bl.appendChild(el);
+  });
+
+  const pl = $('pList'); pl.innerHTML = '';
+  d.pages.filter(p => p.bookId === cB).forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'item' + (p.id === cP ? ' active' : '');
+    el.innerHTML = '<span>📄 ' + p.title + '</span><button class="del">✕</button>';
+    el.querySelector('.del').onclick = e => {
+      e.stopPropagation();
+      d.pages = d.pages.filter(x => x.id !== p.id);
+      if (cP === p.id) cP = d.pages.find(x => x.bookId === cB)?.id || null;
+      save(); render();
+    };
+    el.onclick = () => {
+      cP = p.id;
+      render();
+      if (innerWidth <= 768) tab('.preview');
+    };
+    pl.appendChild(el);
+  });
+
+  const pg = d.pages.find(p => p.id === cP);
+  $('tIn').value = pg ? pg.title : '';
+  $('hIn').value = pg ? pg.html : '';
+  view();
+}
+
+function view() { $('prev').innerHTML = $('hIn').value; }
+function openM(m) {
+  md = m;
+  $('mTitle').textContent = m === 's' ? '本棚を追加' : '本を追加';
+  $('mIn').value = '';
+  $('modal').classList.add('show');
+  $('mIn').focus();
+}
+function tab(sel) {
+  document.querySelectorAll('.side, .editor, .preview, .cal-pane').forEach(e => e.classList.remove('mob-on'));
+  document.querySelector(sel).classList.add('mob-on');
+}
+
+
+$('addS').onclick = () => openM('s');
+$('addB').onclick = () => { if (cS) openM('b'); };
+$('addP').onclick = () => {
+  if (!cB) return;
+  const p = { id: 'p' + Date.now(), bookId: cB, title: '新規ノート', html: '<h2>見出し</h2><p>内容</p>' };
+  d.pages.push(p); cP = p.id; save(); render();
+  if (innerWidth <= 768) tab('.editor');
+};
+$('mNo').onclick = () => $('modal').classList.remove('show');
+$('mOk').onclick = () => {
+  const v = $('mIn').value.trim();
+  if (!v) return;
+  if (md === 's') {
+    const s = { id: 's' + Date.now(), name: v };
+    d.shelves.push(s); cS = s.id; cB = null; cP = null;
+  } else {
+    const b = { id: 'b' + Date.now(), shelfId: cS, name: v };
+    d.books.push(b); cB = b.id; cP = null;
+  }
+  $('modal').classList.remove('show');
+  save(); render();
+};
+$('saveBtn').onclick = () => {
+  const p = d.pages.find(x => x.id === cP);
+  if (p) { p.title = $('tIn').value; p.html = $('hIn').value; save(); render(); }
+};
+$('hIn').oninput = view;
+
+// 装飾ボタン
+$('insPy').onclick = () => { $('hIn').value += '\n<div class="code-set">\n  <div class="code-head">🐍 Python</div>\n  <pre class="code-body">for i in range(3):\n    print("Hello", i)</pre>\n  <div class="out-head">▶ 実行結果</div>\n  <pre class="out-body">Hello 0\nHello 1\nHello 2</pre>\n</div>\n'; view(); };
+$('insJv').onclick = () => { $('hIn').value += '\n<div class="code-set">\n  <div class="code-head">☕ Java</div>\n  <pre class="code-body">System.out.println("Hello Java");</pre>\n  <div class="out-head">▶ 実行結果</div>\n  <pre class="out-body">Hello Java</pre>\n</div>\n'; view(); };
+$('insBox').onclick = () => { $('hIn').value += '\n<div class="box">ここに重要なポイントを記述</div>\n'; view(); };
+$('insMk').onclick = () => { $('hIn').value += '<span class="mk">重要語句</span>'; view(); };
+$('insStar').onclick = () => { $('hIn').value += '\n<ul class="star-list">\n  <li>重要項目1</li>\n</ul>\n'; view(); };
+
+// テーマリスト切り替え
+try {
+  const savedTheme = localStorage.getItem('studyTheme');
+  if (savedTheme) { $('themeLink').href = savedTheme; $('themeSel').value = savedTheme; }
+} catch (e) {}
+$('themeSel').onchange = e => {
+  $('themeLink').href = e.target.value;
+  try { localStorage.setItem('studyTheme', e.target.value); } catch (err) {}
+};
+
+/// カレンダー＆予定機能
+let calDate = new Date();
+let selDateStr = new Date().toISOString().split('T')[0];
+
+function renderCal() {
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  $('calTitle').textContent = y + '年' + (m + 1) + '月';
+  const grid = $('calGrid'); grid.innerHTML = '';
+  ['日','月','火','水','木','金','土'].forEach(w => {
+    const dEl = document.createElement('div'); dEl.className = 'cal-w'; dEl.textContent = w; grid.appendChild(dEl);
+  });
+  const firstDay = new Date(y, m, 1).getDay();
+  const lastDate = new Date(y, m + 1, 0).getDate();
+  for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('div'));
+  for (let day = 1; day <= lastDate; day++) {
+    const ds = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    const cell = document.createElement('div');
+    const hasEv = d.schedules.some(s => s.date === ds);
+    cell.className = 'cal-d' + (ds === selDateStr ? ' sel' : '') + (hasEv ? ' has-ev' : '');
+    cell.textContent = day;
+    cell.onclick = () => { selDateStr = ds; renderCal(); };
+    grid.appendChild(cell);
+  }
+  $('selDateLbl').textContent = selDateStr + ' の予定';
+  const list = $('schList'); list.innerHTML = '';
+  d.schedules.filter(s => s.date === selDateStr).forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'srow' + (item.done ? ' done' : '');
+    row.innerHTML = '<span style="cursor:pointer;flex:1;">' + (item.done ? '☑ ' : '☐ ') + item.txt + '</span><button class="del">✕</button>';
+    row.querySelector('span').onclick = () => { item.done = !item.done; save(); renderCal(); };
+    row.querySelector('.del').onclick = () => { d.schedules = d.schedules.filter(x => x.id !== item.id); save(); renderCal(); };
+    list.appendChild(row);
+  });
+}
+$('prevM').onclick = () => { calDate.setMonth(calDate.getMonth() - 1); renderCal(); };
+$('nextM').onclick = () => { calDate.setMonth(calDate.getMonth() + 1); renderCal(); };
+$('schAdd').onclick = () => {
+  const tx = $('schTxt').value.trim();
+  if (!tx) return;
+  d.schedules.push({ id: 'sc' + Date.now(), date: selDateStr, txt: tx, done: false });
+  $('schTxt').value = '';
+  save(); renderCal();
+};
+$('schTxt').onkeydown = e => { if (e.key === 'Enter') $('schAdd').click(); };
+
+function save() { try { localStorage.setItem('studyNoteV2', JSON.stringify(d)); } catch (e) {} }
+render();
+renderCal();
+
+</script>
+</body>
+</html>
