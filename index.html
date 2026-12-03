@@ -319,53 +319,79 @@ render();
 renderCal();
 
 </script>
-<!-- Firebase SDK（通常スクリプト版） -->
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
-
 <script>
   window.toggleAuth = function() {
-    if (typeof firebase === "undefined") {
-      alert("Firebaseが読み込まれていません。ネット接続かURLを確認してください。");
-      return;
-    }
-    if (window.currentUser) {
-      if (confirm("ログアウトしますか？")) firebase.auth().signOut();
-    } else {
-      const provider = new firebase.auth.GoogleAuthProvider();
-      firebase.auth().signInWithPopup(provider).catch(function(e) {
-        alert("ログインエラー: " + e.code + "\n" + e.message);
-      });
-    }
+    alert("Firebaseを準備中です。数秒待ってからもう一度押してください。");
   };
 
-  if (typeof firebase !== "undefined") {
-   const firebaseConfig = {
-  apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
-  authDomain: "studyshelf-ecf5b.firebaseapp.com",
-  projectId: "studyshelf-ecf5b",
-  storageBucket: "studyshelf-ecf5b.firebasestorage.app",
-  messagingSenderId: "372222077593",
-  appId: "1:372222077593:web:5499791d09f07ffadba608",
-  measurementId: "G-2PL8T2569M"
-};
+  (function() {
+    var host = "https://www." + "gstatic" + ".com/firebasejs/10.8.0/";
+    var files = [
+      "firebase-app-compat.js",
+      "firebase-auth-compat.js",
+      "firebase-firestore-compat.js"
+    ];
+
+    function loadNext(i) {
+      if (i >= files.length) {
+        initFirebaseApp();
+        return;
+      }
+      var s = document.createElement("script");
+      s.src = host + files[i];
+      s.onload = function() { loadNext(i + 1); };
+      s.onerror = function() { alert("読み込み失敗: " + s.src); };
+      document.body.appendChild(s);
+    }
+    loadNext(0);
+  })();
+
+  function initFirebaseApp() {
+    var firebaseConfig = {
+      apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
+      authDomain: "studyshelf-ecf5b." + "firebaseapp" + ".com",
+      projectId: "studyshelf-ecf5b",
+      storageBucket: "studyshelf-ecf5b." + "firebasestorage" + ".app",
+      messagingSenderId: "372222077593",
+      appId: "1:372222077593:web:5499791d09f07ffadba608",
+      measurementId: "G-2PL8T2569M"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    var db = firebase.firestore();
+
+    window.fbSaveData = function(uid, data) {
+      db.collection("users").doc(uid).set({
+        studyNoteV2: JSON.stringify(data),
+        updatedAt: new Date()
+      });
+    };
+
+    window.toggleAuth = function() {
+      if (window.currentUser) {
+        if (confirm("ログアウトしますか？")) firebase.auth().signOut();
+      } else {
+        var provider = new firebase.auth.GoogleAuthProvider();
+        firebase.auth().signInWithPopup(provider).catch(function(e) {
+          alert("ログインエラー: " + e.code + "\n" + e.message);
+        });
+      }
     };
 
     firebase.auth().onAuthStateChanged(function(user) {
       window.currentUser = user;
-      const btn = document.getElementById("auth-btn");
+      var btn = document.getElementById("auth-btn");
       if (user) {
         if (btn) btn.textContent = "👤 ログアウト";
         db.collection("users").doc(user.uid).get().then(function(snap) {
           if (snap.exists && snap.data().studyNoteV2) {
-            const cloudData = snap.data().studyNoteV2;
+            var cloudData = snap.data().studyNoteV2;
             if (typeof _origSetItem === "function" && localStorage.getItem("studyNoteV2") !== cloudData) {
               _origSetItem("studyNoteV2", cloudData);
               location.reload();
             }
           } else {
-            const local = localStorage.getItem("studyNoteV2");
+            var local = localStorage.getItem("studyNoteV2");
             if (local) window.fbSaveData(user.uid, JSON.parse(local));
           }
         });
