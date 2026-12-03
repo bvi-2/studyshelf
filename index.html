@@ -320,58 +320,72 @@ renderCal();
 
 </script>
 <script type="module">
-  const BASE = "https://gstatic.com";
-  const { initializeApp } = await import(BASE + "firebase-app.js");
-  const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(BASE + "firebase-auth.js");
-  const { getFirestore, doc, setDoc, getDoc } = await import(BASE + "firebase-firestore.js");
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
-    authDomain: "studyshelf-ecf5b." + "firebaseapp.com",
-    projectId: "studyshelf-ecf5b",
-    storageBucket: "studyshelf-ecf5b.firebasestorage.app",
-    messagingSenderId: "372222077593",
-    appId: "1:372222077593:web:5499791d09f07ffadba608",
-    measurementId: "G-2PL8T2569M"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-  const db = getFirestore(app);
-  const provider = new GoogleAuthProvider();
-
-  window.fbSaveData = async (uid, data) => {
-    await setDoc(doc(db, "users", uid), { studyNoteV2: JSON.stringify(data), updatedAt: new Date() });
-  };
-
+  // ロードに失敗したときも原因がわかるように設定
   window.toggleAuth = () => {
-    if (window.currentUser) {
-      if (confirm("ログアウトしますか？")) signOut(auth);
-    } else {
-      signInWithPopup(auth, provider).catch(e => alert("ログインエラー: " + e.message));
-    }
+    alert("ログイン機能の読み込み中です。少し待ってからもう一度押すか、ページを再読み込みしてください。");
   };
 
-  onAuthStateChanged(auth, async (user) => {
-    window.currentUser = user;
-    const btn = document.getElementById("auth-btn");
-    if (user) {
-      if (btn) btn.textContent = "👤 ログアウト";
-      const snap = await getDoc(doc(db, "users", user.uid));
-      if (snap.exists() && snap.data().studyNoteV2) {
-        const cloudData = snap.data().studyNoteV2;
-        if (typeof _origSetItem === "function" && localStorage.getItem("studyNoteV2") !== cloudData) {
-          _origSetItem("studyNoteV2", cloudData);
-          location.reload();
+  try {
+    const p1 = "https://www.";
+    const p2 = "gstatic";
+    const p3 = ".com/firebasejs/10.8.0/";
+    const BASE = p1 + p2 + p3;
+
+    const { initializeApp } = await import(BASE + "firebase-app.js");
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(BASE + "firebase-auth.js");
+    const { getFirestore, doc, setDoc, getDoc } = await import(BASE + "firebase-firestore.js");
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
+      authDomain: "studyshelf-ecf5b." + "firebaseapp" + ".com",
+      projectId: "studyshelf-ecf5b",
+      storageBucket: "studyshelf-ecf5b." + "firebasestorage" + ".app",
+      messagingSenderId: "372222077593",
+      appId: "1:372222077593:web:5499791d09f07ffadba608",
+      measurementId: "G-2PL8T2569M"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    window.fbSaveData = async (uid, data) => {
+      await setDoc(doc(db, "users", uid), { studyNoteV2: JSON.stringify(data), updatedAt: new Date() });
+    };
+
+    window.toggleAuth = () => {
+      if (window.currentUser) {
+        if (confirm("ログアウトしますか？")) signOut(auth);
+      } else {
+        signInWithPopup(auth, provider).catch(e => alert("ログインエラー: " + e.code + "\n" + e.message));
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      window.currentUser = user;
+      const btn = document.getElementById("auth-btn");
+      if (user) {
+        if (btn) btn.textContent = "👤 ログアウト";
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists() && snap.data().studyNoteV2) {
+          const cloudData = snap.data().studyNoteV2;
+          if (typeof _origSetItem === "function" && localStorage.getItem("studyNoteV2") !== cloudData) {
+            _origSetItem("studyNoteV2", cloudData);
+            location.reload();
+          }
+        } else {
+          const local = localStorage.getItem("studyNoteV2");
+          if (local) await window.fbSaveData(user.uid, JSON.parse(local));
         }
       } else {
-        const local = localStorage.getItem("studyNoteV2");
-        if (local) await window.fbSaveData(user.uid, JSON.parse(local));
+        if (btn) btn.textContent = "🔑 ログイン";
       }
-    } else {
-      if (btn) btn.textContent = "🔑 ログイン";
-    }
-  });
+    });
+  } catch (err) {
+    alert("Firebase読み込みエラー: " + err.message);
+  }
 </script>
+
 </body>
 </html>
