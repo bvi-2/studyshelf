@@ -320,14 +320,14 @@ renderCal();
 
 </script>
 <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://gstatic.com";
-  import { getFirestore, doc, setDoc, getDoc } from "https://gstatic.com";
+  const BASE = "https://gstatic.com";
+  const { initializeApp } = await import(BASE + "firebase-app.js");
+  const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import(BASE + "firebase-auth.js");
+  const { getFirestore, doc, setDoc, getDoc } = await import(BASE + "firebase-firestore.js");
 
   const firebaseConfig = {
     apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
-    authDomain: "studyshelf-ecf5b.firebaseapp.com",
-
+    authDomain: "studyshelf-ecf5b." + "firebaseapp.com",
     projectId: "studyshelf-ecf5b",
     storageBucket: "studyshelf-ecf5b.firebasestorage.app",
     messagingSenderId: "372222077593",
@@ -360,7 +360,7 @@ renderCal();
       const snap = await getDoc(doc(db, "users", user.uid));
       if (snap.exists() && snap.data().studyNoteV2) {
         const cloudData = snap.data().studyNoteV2;
-        if (_origSetItem && localStorage.getItem("studyNoteV2") !== cloudData) {
+        if (typeof _origSetItem === "function" && localStorage.getItem("studyNoteV2") !== cloudData) {
           _origSetItem("studyNoteV2", cloudData);
           location.reload();
         }
@@ -373,7 +373,5 @@ renderCal();
     }
   });
 </script>
-
-
 </body>
 </html>
