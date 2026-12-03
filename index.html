@@ -341,24 +341,15 @@ renderCal();
   };
 
   if (typeof firebase !== "undefined") {
-    const firebaseConfig = {
-      apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
-      authDomain: "://firebaseapp.com",
-      projectId: "studyshelf-ecf5b",
-      storageBucket: "studyshelf-ecf5b.firebasestorage.app",
-      messagingSenderId: "372222077593",
-      appId: "1:372222077593:web:5499791d09f07ffadba608",
-      measurementId: "G-2PL8T2569M"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-
-    window.fbSaveData = function(uid, data) {
-      db.collection("users").doc(uid).set({
-        studyNoteV2: JSON.stringify(data),
-        updatedAt: new Date()
-      });
+   const firebaseConfig = {
+  apiKey: "AIzaSyDRMS7XL8yeyWYNaAL3joOPBkjUAPq2Ec8",
+  authDomain: "studyshelf-ecf5b.firebaseapp.com",
+  projectId: "studyshelf-ecf5b",
+  storageBucket: "studyshelf-ecf5b.firebasestorage.app",
+  messagingSenderId: "372222077593",
+  appId: "1:372222077593:web:5499791d09f07ffadba608",
+  measurementId: "G-2PL8T2569M"
+};
     };
 
     firebase.auth().onAuthStateChanged(function(user) {
