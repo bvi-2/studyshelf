@@ -1,0 +1,18 @@
+:root {
+  --bg-body: #f4f4f5;
+  --bg-head: #27272a;
+  --bg-side: #fafafa;
+  --bg-prev: #ffffff;
+  --bg-hover: #e4e4e7;
+  --bg-act: #d4d4d8;
+  --bg-box: #f4f4f5;
+  --border: #d4d4d8;
+  --accent: #18181b;
+  --accent-sub: #71717a;
+  --text-main: #18181b;
+  --text-sub: #52525b;
+  --dot-col: rgba(113, 113, 122, 0.25);
+  --mk-col: rgba(228, 228, 231, 0.9);
+  --icon-h2: "▪";
+  --icon-box: "📌 NOTE";
+}

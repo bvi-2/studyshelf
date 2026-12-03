@@ -1,0 +1,18 @@
+:root {
+  --bg-body: #09090f;
+  --bg-head: #110e1b;
+  --bg-side: #12101c;
+  --bg-prev: #0d0b14;
+  --bg-hover: #1e1930;
+  --bg-act: #2e1d59;
+  --bg-box: rgba(88, 28, 135, 0.25);
+  --border: #2e244d;
+  --accent: #8b5cf6;
+  --accent-sub: #c084fc;
+  --text-main: #f1f5f9;
+  --text-sub: #a78bfa;
+  --dot-col: rgba(167, 139, 250, 0.22);
+  --mk-col: rgba(168, 85, 247, 0.55);
+  --icon-h2: "✦";
+  --icon-box: "★ POINT";
+}

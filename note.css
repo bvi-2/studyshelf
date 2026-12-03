@@ -1,0 +1,217 @@
+h2 {
+border-bottom: 2px solid #3b82f6;
+padding-bottom: 4px;
+margin-bottom: 12px;
+color: #1e3a8a;
+}
+.marker {
+background: linear-gradient(transparent 60%, #fde047 60%);
+font-weight: bold;
+}
+.point-box {
+background: #eff6ff;
+border-left: 4px solid #3b82f6;
+padding: 12px 16px;
+margin: 16px 0;
+border-radius: 0 8px 8px 0;
+}`
+}
+]
+};
+let appData = JSON.parse(localStorage.getItem('studyShelfData')) || defaultData;
+let currentShelfId = appData.shelves[0]?.id || null;
+let currentBookId = appData.books.find(b => b.shelfId === currentShelfId)?.id || null;
+let currentPageId = appData.pages.find(p => p.bookId === currentBookId)?.id || null;
+/* =========================================
+画面描画ロジック
+========================================= */
+function renderAll() {
+renderShelves();
+renderBooks();
+renderPages();
+loadCurrentPageEditor();
+}
+function renderShelves() {
+const container = document.getElementById('shelf-list');
+container.innerHTML = '';
+appData.shelves.forEach(shelf => {
+const div = document.createElement('div');
+div.className = shelf-item ${shelf.id === currentShelfId ? 'active' : ''};
+div.innerHTML = <span>${shelf.name}</span>;
+div.onclick = () => {
+currentShelfId = shelf.id;
+const firstBook = appData.books.find(b => b.shelfId === currentShelfId);
+currentBookId = firstBook ? firstBook.id : null;
+const firstPage = appData.pages.find(p => p.bookId === currentBookId);
+currentPageId = firstPage ? firstPage.id : null;
+renderAll();
+};
+container.appendChild(div);
+});
+}
+function renderBooks() {
+const container = document.getElementById('book-grid');
+container.innerHTML = '';
+const filteredBooks = appData.books.filter(b => b.shelfId === currentShelfId);
+filteredBooks.forEach(book => {
+const count = appData.pages.filter(p => p.bookId === book.id).length;
+const div = document.createElement('div');
+div.className = book-card ${book.id === currentBookId ? 'active' : ''};
+div.style.background = book.color || 'linear-gradient(135deg, #667eea, #764ba2)';
+div.innerHTML = <div class="book-title">${book.title}</div> <div class="page-count">📄 ${count} ページ</div>;
+div.onclick = () => {
+currentBookId = book.id;
+const firstPage = appData.pages.find(p => p.bookId === currentBookId);
+currentPageId = firstPage ? firstPage.id : null;
+renderBooks();
+renderPages();
+loadCurrentPageEditor();
+};
+container.appendChild(div);
+});
+}
+function renderPages() {
+const container = document.getElementById('page-list');
+container.innerHTML = '';
+const filteredPages = appData.pages.filter(p => p.bookId === currentBookId);
+filteredPages.forEach(page => {
+const div = document.createElement('div');
+div.className = page-item ${page.id === currentPageId ? 'active' : ''};
+div.textContent = page.title || '無題のノート';
+div.onclick = () => {
+currentPageId = page.id;
+renderPages();
+loadCurrentPageEditor();
+// スマホ時はノートを選んだら閲覧画面へ自動移動
+if (window.innerWidth <= 768) {
+switchMobilePane('preview', document.querySelectorAll('.mobile-nav button')[2]);
+}
+};
+container.appendChild(div);
+});
+}
+function loadCurrentPageEditor() {
+const page = appData.pages.find(p => p.id === currentPageId);
+const titleInput = document.getElementById('note-title');
+const htmlEditor = document.getElementById('html-editor');
+const cssEditor = document.getElementById('css-editor');
+if (page) {
+titleInput.value = page.title;
+htmlEditor.value = page.html;
+cssEditor.value = page.css;
+} else {
+titleInput.value = '';
+htmlEditor.value = '左のメニューから「＋新規ノート」を作成してください。';
+cssEditor.value = '';
+}
+updatePreview();
+}
+/* =========================================
+リアルタイムプレビュー＆保存
+========================================= */
+function updatePreview() {
+const html = document.getElementById('html-editor').value;
+const css = document.getElementById('css-editor').value;
+document.getElementById('preview-content').innerHTML = html;
+// プレビュー領域内にスコープを絞ってCSSを適用
+document.getElementById('user-custom-style').textContent = #preview-content { ${css} };
+document.getElementById('save-status').textContent = '未保存...';
+document.getElementById('save-status').style.color = '#f59e0b';
+}
+function saveCurrentNote() {
+const page = appData.pages.find(p => p.id === currentPageId);
+if (!page) return;
+page.title = document.getElementById('note-title').value;
+page.html = document.getElementById('html-editor').value;
+page.css = document.getElementById('css-editor').value;
+localStorage.setItem('studyShelfData', JSON.stringify(appData));
+renderPages();
+document.getElementById('save-status').textContent = '保存済み ✓';
+document.getElementById('save-status').style.color = '#10b981';
+}
+/* =========================================
+追加アクション（本棚・本・ページ）
+========================================= */
+function addShelf() {
+const name = prompt('新しい本棚（ジャンル）の名前を入力：', '資格試験');
+if (!name) return;
+const newShelf = { id: 's' + Date.now(), name };
+appData.shelves.push(newShelf);
+currentShelfId = newShelf.id;
+currentBookId = null;
+currentPageId = null;
+saveDataAndRender();
+}
+function addBook() {
+if (!currentShelfId) return alert('先に本棚を選択してください');
+const title = prompt('新しい本（カテゴリー）のタイトルを入力：', '基本情報技術者');
+if (!title) return;
+const colors = [
+'linear-gradient(135deg, #ec4899, #be185d)',
+'linear-gradient(135deg, #8b5cf6, #5b21b6)',
+'linear-gradient(135deg, #14b8a6, #0f766e)',
+'linear-gradient(135deg, #f97316, #c2410c)'
+];
+const randomColor = colors[Math.floor(Math.random() * colors.length)];
+const newBook = { id: 'b' + Date.now(), shelfId: currentShelfId, title, color: randomColor };
+appData.books.push(newBook);
+currentBookId = newBook.id;
+currentPageId = null;
+saveDataAndRender();
+}
+function addPage() {
+if (!currentBookId) return alert('先に本を選択してください');
+const newPage = {
+id: 'p' + Date.now(),
+bookId: currentBookId,
+title: '新しいノート',
+html: '見出し\nここに学習内容をまとめます。',
+css: 'h2 { color: #2563eb; border-bottom: 2px solid #93c5fd; }'
+};
+appData.pages.push(newPage);
+currentPageId = newPage.id;
+saveDataAndRender();
+}
+function saveDataAndRender() {
+localStorage.setItem('studyShelfData', JSON.stringify(appData));
+renderAll();
+}
+/* =========================================
+UI補助（タブ切り替え・スニペット挿入）
+========================================= */
+function switchCodeTab(type) {
+document.getElementById('tab-html').classList.toggle('active', type === 'html');
+document.getElementById('tab-css').classList.toggle('active', type === 'css');
+document.getElementById('html-editor').style.display = type === 'html' ? 'block' : 'none';
+document.getElementById('css-editor').style.display = type === 'css' ? 'block' : 'none';
+}
+function switchMobilePane(paneName, btn) {
+document.querySelectorAll('.sidebar, .editor-pane, .preview-pane').forEach(el => el.classList.remove('mobile-active'));
+document.getElementById('pane-' + paneName).classList.add('mobile-active');
+document.querySelectorAll('.mobile-nav button').forEach(b => b.classList.remove('active'));
+btn.classList.add('active');
+}
+function insertSnippet(type) {
+const htmlEditor = document.getElementById('html-editor');
+let snippet = '';
+if (type === 'point') {
+snippet = \n<div class="point-box">\n  <strong>💡 ポイント</strong>\n  <p>ここに重要な内容を記述</p>\n</div>\n;
+} else if (type === 'marker') {
+snippet = <span class="marker">重要語句</span>;
+} else if (type === 'table') {
+snippet = \n<table border="1" style="width:100%; border-collapse:collapse; margin:12px 0;">\n  <tr><th>項目</th><th>内容</th></tr>\n  <tr><td>A</td><td>説明文</td></tr>\n</table>\n;
+}
+htmlEditor.value += snippet;
+updatePreview();
+}
+// Ctrl+S ショートカット保存
+document.addEventListener('keydown', e => {
+if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+e.preventDefault();
+saveCurrentNote();
+}
+});
+// 初期起動
+renderAll();
+
+

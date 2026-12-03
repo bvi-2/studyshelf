@@ -1,0 +1,18 @@
+:root {
+  --bg-body: #fdf2f8;
+  --bg-head: #f472b6;
+  --bg-side: #fff0f5;
+  --bg-prev: #fffdf9;
+  --bg-hover: #fce7f3;
+  --bg-act: #fbcfe8;
+  --bg-box: #fffbeb;
+  --border: #fbcfe8;
+  --accent: #ec4899;
+  --accent-sub: #f59e0b;
+  --text-main: #4a3b32;
+  --text-sub: #db2777;
+  --dot-col: rgba(244, 114, 182, 0.25);
+  --mk-col: rgba(167, 243, 208, 0.85);
+  --icon-h2: "🎀";
+  --icon-box: "💡 MEMO";
+}

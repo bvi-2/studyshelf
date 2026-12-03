@@ -1,0 +1,29 @@
+:root {
+  /* 背景色（全体・ヘッダー・サイドバー・プレビュー） */
+  --bg-body: #f4f6f0;
+  --bg-head: #4a6b53;
+  --bg-side: #eef2e6;
+  --bg-prev: #fcfdfb;
+  
+  /* ホバー・選択中・ポイント枠の背景 */
+  --bg-hover: #e2e8d8;
+  --bg-act: #d1dec7;
+  --bg-box: #f9f6ee;
+  
+  /* 枠線・メインアクセント・サブアクセント */
+  --border: #c5d3ba;
+  --accent: #3d5a45;
+  --accent-sub: #c88a4b;
+  
+  /* 文字色（メイン・サブ） */
+  --text-main: #2c352d;
+  --text-sub: #52735a;
+  
+  /* 背景のドット・マーカーの色 */
+  --dot-col: rgba(74, 107, 83, 0.2);
+  --mk-col: rgba(253, 224, 71, 0.65);
+  
+  /* 見出し・ポイント枠のアイコン */
+  --icon-h2: "🍵";
+  --icon-box: "📌 POINT";
+}

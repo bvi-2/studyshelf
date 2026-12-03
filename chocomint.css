@@ -1,0 +1,18 @@
+:root {
+  --bg-body: #ecfdf5;
+  --bg-head: #5c3a21;
+  --bg-side: #d1fae5;
+  --bg-prev: #f7fefc;
+  --bg-hover: #a7f3d0;
+  --bg-act: #6ee7b7;
+  --bg-box: #fef3c7;
+  --border: #a7f3d0;
+  --accent: #10b981;
+  --accent-sub: #78350f;
+  --text-main: #3e2723;
+  --text-sub: #059669;
+  --dot-col: rgba(16, 185, 129, 0.25);
+  --mk-col: rgba(253, 224, 71, 0.75);
+  --icon-h2: "🍫";
+  --icon-box: "🌿 MEMO";
+}
